@@ -71,22 +71,17 @@ const App = () => {
       setDb(firestore);
       setAuth(firebaseAuth);
 
-      const unsubscribe = onAuthStateChanged(firebaseAuth, async (currentUser) => {
-        if (currentUser) {
-          setUser(currentUser);
-        } else {
-          try {
-            if (initialAuthToken) {
-              await signInWithCustomToken(firebaseAuth, initialAuthToken);
-            } else {
-              await signInAnonymously(firebaseAuth);
-            }
-          } catch (error) {
-            console.error("Authentication error:", error);
-          }
-        }
+      const unsubscribe = onAuthStateChanged(firebaseAuth, (currentUser) => {
+        setUser(currentUser);
         setIsLoading(false);
       });
+
+      // Handle initial anonymous sign-in only once on mount
+      if (!firebaseAuth.currentUser) {
+        signInAnonymously(firebaseAuth).catch(error => {
+          console.error("Anonymous sign-in error:", error);
+        });
+      }
 
       return () => unsubscribe();
     } catch (error) {
